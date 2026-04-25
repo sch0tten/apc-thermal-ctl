@@ -1,0 +1,37 @@
+# Secrets / runtime state
+.env
+.env.*
+!.env.example
+.state/
+logs/
+*.log
+*.log.*
+
+# Local PDU configs (ship configs/example.toml only)
+configs/*.toml
+!configs/example.toml
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Backup / superseded
+*.bak
+*.bak.py
+*.superseded
+.gpu_fan_state
+
+# Claude Code local config
+.claude/settings.local.json

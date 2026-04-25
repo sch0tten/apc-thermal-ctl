@@ -1,0 +1,95 @@
+# thermal_ctl rack config — example template
+#
+# Copy to configs/<your-rack>.toml, edit, and pass via -c. The default
+# .gitignore excludes everything in configs/ except this file, so your
+# real rack config never lands in version control.
+#
+# Add more PDUs / sensors / cooling devices below. Each cooling device gets
+# its own per-strategy entry with its own thresholds, which is how staged
+# cooling falls out (fan engages first at lower temps, pump/booster later).
+
+[settings]
+# Runtime data lives at the project root (not inside configs/, which we
+# treat as version-controllable). Paths are relative to this config file.
+state_dir = "../.state"
+log_dir   = "../logs"
+
+# If sensor reads have been failing this long, force every cooling device ON.
+# Conservative bias: it's cheaper to over-cool than to thermally cook a $$$ GPU
+# during an unattended training run. 0 disables.
+failsafe_on_sensor_loss_sec = 300
+
+# Sample-history ring used for soak detection (bounded to avoid unbounded growth).
+sample_history_limit = 4096
+
+
+# ---- PDUs ----------------------------------------------------------------
+[pdus.rack-a-pdu1]
+host = "192.0.2.10"             # <-- replace with your PDU's IP / hostname
+# Username / password are read from .env (APC_SSH_USER, APC_SSH_PASS by
+# default). Use `user_env` / `password_env` to point at different keys, or
+# `user = "..."` for a literal.
+user_env     = "APC_SSH_USER"
+password_env = "APC_SSH_PASS"
+
+
+# ---- Sensors -------------------------------------------------------------
+[sensors.rack-a-gpu]
+type      = "nvidia-smi"
+query     = "temperature.gpu"   # GPU die temp; use "temperature.memory" for HBM
+aggregate = "max"               # max over all GPUs
+
+
+# ---- Cooling devices -----------------------------------------------------
+[cooling_devices.rack-a-fan]
+pdu    = "rack-a-pdu1"
+outlet = 1
+role   = "fan"
+
+# Example of a future staged setup — uncomment when wired:
+# [cooling_devices.rack-a-pump]
+# pdu    = "rack-a-pdu1"
+# outlet = 2
+# role   = "pump"
+#
+# [cooling_devices.rack-a-booster]
+# pdu    = "rack-a-pdu1"
+# outlet = 3
+# role   = "booster"
+
+
+# ---- Strategies ----------------------------------------------------------
+# A strategy reads one sensor and drives one or more cooling devices, each
+# with its own thresholds.
+
+[[strategies]]
+name   = "rack-a-gpu-cooling"
+sensor = "rack-a-gpu"
+
+  [[strategies.devices]]
+  device         = "rack-a-fan"
+  type           = "hysteresis"
+  on_at          = 70    # °C: turn fan on at or above
+  off_at         = 65    # °C: turn fan off at or below
+  min_dwell_sec  = 60    # don't toggle more than once per minute (relay wear)
+  # Soak guard: if 10-min mean stays >= 67 °C the fan engages even though
+  # instantaneous temp is in the deadband. Releases when 10-min mean drops
+  # below 60 °C *and* instantaneous temp <= off_at.
+  soak_window_sec    = 600
+  soak_temp          = 67
+  soak_release_temp  = 60
+
+  # Example staged entries (engage at progressively higher temps):
+  # [[strategies.devices]]
+  # device         = "rack-a-pump"
+  # type           = "hysteresis"
+  # on_at          = 75
+  # off_at         = 70
+  # min_dwell_sec  = 300         # pumps run longer between toggles
+  #
+  # [[strategies.devices]]
+  # device         = "rack-a-booster"
+  # type           = "hysteresis"
+  # on_at          = 80
+  # off_at         = 72
+  # min_dwell_sec  = 300
