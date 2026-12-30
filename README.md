@@ -1,6 +1,6 @@
 # apc-thermal-ctl
 
-Closed-loop thermal control for ML / MLOps workstations: read GPU silicon
+Closed-loop thermal control for GPU workstations: read GPU silicon
 temperature with `nvidia-smi`, decide with hysteresis + soak detection, and
 modulate external rack-cooling actuators (fans, pumps, air movers) by
 switching their power outlets on an **APC Switched Rack PDU**.
@@ -15,7 +15,7 @@ What you get:
 - A small **manual outlet toggle** (on / off / reboot / status) over SSH.
 - `thermal_ctl/` — a rack-level **thermal controller** with per-device
   hysteresis, thermal-soak detection, min-dwell relay protection, and a
-  sensor-loss failsafe. Designed for ML / MLOps workstations doing long
+  sensor-loss failsafe. Designed for GPU workstations doing long
   training runs that thermally saturate the GPU.
 - A weekly log audit script that summarises transitions, time-on, soak events
   and anomalies in markdown.
@@ -65,7 +65,6 @@ the failure mode plain hysteresis misses — a GPU that sits at 68 °C for
 ninety minutes during a training plateau, never quite tripping `on_at`
 but absolutely thermally soaking the chassis.
 
-As far as we know this is the first server-shaped take on the pattern.
 Datacenter chassis fans key off **inlet-air** temperature, not **workload
 silicon** temperature, and PDUs have historically not been part of the
 cooling control plane. They are now.
@@ -172,7 +171,7 @@ apc-thermal-ctl/
 ├── setup_ssh_outlet.py          # provision an Outlet user, enable SSH, write .env
 ├── toggle_outlet.py             # manual on/off/reboot/status over SSH
 │
-├── thermal_ctl/                 # rack-level thermal controller (the "MLOps" layer)
+├── thermal_ctl/                 # rack-level thermal controller
 │   ├── pdu.py                   #   APC NMC SSH client (multi-outlet sessions)
 │   ├── _ssh.py                  #   shared TOFU host-key verification
 │   ├── sensors.py               #   nvidia-smi sensor (extension point)
